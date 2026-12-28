@@ -185,6 +185,27 @@ select.inline{padding:5px 8px;font-size:10.5px;border-radius:8px;font-weight:600
 }
 .sidebottom-mobile{display:none;gap:6px;margin-top:8px}
 .sidebottom-mobile button{flex:1;border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px;font-size:11px;font-weight:600;color:#6f6869}
+
+/* Modo teste (só para a desenvolvedora) */
+.devswitch{display:inline-flex;align-items:center;gap:7px;border:1px dashed var(--bordo2);border-radius:10px;padding:4px 4px 4px 10px;font-size:10.5px;font-weight:700;color:var(--bordo);background:#fff}
+.devswitch select{border:0;padding:6px 8px;font-size:11px;font-weight:600;background:var(--rosa);border-radius:7px}
+.simbanner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--rosa);border:1px dashed var(--bordo2);color:#6d2a35;border-radius:12px;padding:10px 14px;font-size:11.5px;margin:-8px 0 18px}
+/* Valores específicos do convênio */
+.ovrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) 110px 38px;gap:8px;margin-bottom:8px;align-items:center}
+.ovbox{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fcfaf9}
+/* Tabela agrupada */
+tr.grp td{background:#faf6f5;font-weight:700;color:var(--ink)}
+tr.sub td:first-child{padding-left:30px}
+tr.tot td{border-top:2px solid var(--line);font-weight:800;color:var(--ink)}
+.neg{color:var(--bad)!important}
+/* Aniversários na agenda */
+.bdaystrip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:14px;font-size:11.5px}
+.bdaystrip>strong{display:inline-flex;align-items:center;gap:6px;color:var(--bordo);margin-right:4px}
+.bdaychip{display:inline-flex;align-items:center;gap:6px;background:var(--rosa);color:#5a2530;border-radius:20px;padding:5px 10px;font-weight:600;font-size:11px}
+.bdaychip.today{background:var(--bordo);color:#fff}
+.cake{width:15px;height:15px;vertical-align:-3px}
+.bdaytag{display:inline-flex;align-items:center;gap:4px;color:var(--bordo);font-weight:700}
+@media(max-width:700px){.ovrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.devswitch{width:100%;justify-content:space-between}.devswitch select{flex:1}}
 </style>
 </head>
 <body>
@@ -238,8 +259,9 @@ select.inline{padding:5px 8px;font-size:10.5px;border-radius:8px;font-weight:600
 <main class="main">
   <header class="topbar">
     <div><div class="eyebrow" id="greeting"></div><h1 id="pageTitle">Agenda</h1></div>
-    <div class="topactions"><span class="syncpill" id="syncStatus">● Conectado</span><button class="btn btn-primary" id="topNew" onclick="openAtendimento()">＋ Novo atendimento</button></div>
+    <div class="topactions"><label class="devswitch hidden" id="devSwitch"><span>Ver como</span><select id="devSel" onchange="applySim(this.value)" aria-label="Ver o sistema como"></select></label><span class="syncpill" id="syncStatus">● Conectado</span><button class="btn btn-primary" id="topNew" onclick="openAtendimento()">＋ Novo atendimento</button></div>
   </header>
+  <div class="simbanner hidden" id="simBanner"></div>
 
   <!-- Visão geral (sócias) -->
   <section class="page" id="page-visao">
@@ -258,6 +280,7 @@ select.inline{padding:5px 8px;font-size:10.5px;border-radius:8px;font-weight:600
 
   <!-- Agenda -->
   <section class="page" id="page-agenda">
+    <div id="agBday"></div>
     <div class="tabs" id="especTabs"></div>
     <div class="panel">
       <div class="toolbar">
@@ -289,27 +312,28 @@ select.inline{padding:5px 8px;font-size:10.5px;border-radius:8px;font-weight:600
 
   <!-- Financeiro (sócias) -->
   <section class="page" id="page-financeiro">
-    <div class="toolbar"><div class="calendarhead"><button class="btn btn-light btn-sm" onclick="finShift(-1)" aria-label="Mês anterior">‹</button><strong id="finLabel"></strong><button class="btn btn-light btn-sm" onclick="finShift(1)" aria-label="Próximo mês">›</button><button class="btn btn-light btn-sm" onclick="finToday()">Mês atual</button></div></div>
+    <div class="toolbar"><div class="calendarhead"><button class="btn btn-light btn-sm" onclick="finShift(-1)" aria-label="Mês anterior">‹</button><strong id="finLabel"></strong><button class="btn btn-light btn-sm" onclick="finShift(1)" aria-label="Próximo mês">›</button><button class="btn btn-light btn-sm" onclick="finToday()">Mês atual</button></div><button class="btn btn-primary" onclick="openGasto()">＋ Novo gasto</button></div>
     <div class="stats five">
       <div class="stat"><div class="stathead">Previsto</div><div class="statvalue" id="fin_fPrev">R$ 0</div><div class="statfoot">Agendado no mês, sem cancelados</div></div>
       <div class="stat"><div class="stathead">Realizado</div><div class="statvalue" id="fin_fReal">R$ 0</div><div class="statfoot" id="fin_fRealFoot">—</div></div>
-      <div class="stat"><div class="stathead">Recebido</div><div class="statvalue" id="fin_fRec">R$ 0</div><div class="statfoot">Marcado como pago</div></div>
-      <div class="stat"><div class="stathead">A receber</div><div class="statvalue" id="fin_fPend">R$ 0</div><div class="statfoot">Realizado e não pago</div></div>
-      <div class="stat"><div class="stathead">Faltas</div><div class="statvalue" id="fin_fFaltas">0</div><div class="statfoot" id="fin_fFaltasFoot">—</div></div>
+      <div class="stat"><div class="stathead">Recebido</div><div class="statvalue" id="fin_fRec">R$ 0</div><div class="statfoot" id="fin_fRecFoot">—</div></div>
+      <div class="stat"><div class="stathead">Gastos</div><div class="statvalue" id="fin_fGast">R$ 0</div><div class="statfoot" id="fin_fGastFoot">—</div></div>
+      <div class="stat"><div class="stathead">Resultado</div><div class="statvalue" id="fin_fRes">R$ 0</div><div class="statfoot">Realizado menos gastos</div></div>
     </div>
+    <div class="panel"><div class="panelhead"><div><h2>Por especialidade e profissional</h2><p>Sessões realizadas, gastos ligados a cada uma e o resultado do mês</p></div></div><div class="tablewrap"><table><thead><tr><th>ESPECIALIDADE / PROFISSIONAL</th><th class="num">SESSÕES</th><th class="num">FALTAS</th><th class="num">REALIZADO</th><th class="num">RECEBIDO</th><th class="num">GASTOS</th><th class="num">RESULTADO</th></tr></thead><tbody id="fin_fEspec"></tbody></table></div></div>
     <div class="two-col">
-      <div class="panel"><div class="panelhead"><div><h2>Por especialidade</h2><p>Sessões realizadas no mês</p></div></div><div class="tablewrap"><table><thead><tr><th>ESPECIALIDADE</th><th class="num">SESSÕES</th><th class="num">FALTAS</th><th class="num">REALIZADO</th><th class="num">RECEBIDO</th></tr></thead><tbody id="fin_fEspec"></tbody></table></div></div>
+      <div class="panel"><div class="panelhead"><div><h2>Gastos por categoria</h2><p>Para onde foi o dinheiro no mês</p></div></div><div class="barlist" id="fin_fCat"></div></div>
       <div class="panel"><div class="panelhead"><div><h2>Por convênio</h2><p>Sessões realizadas no mês</p></div></div><div class="tablewrap"><table><thead><tr><th>CONVÊNIO</th><th class="num">SESSÕES</th><th class="num">VALOR</th></tr></thead><tbody id="fin_fConv"></tbody></table></div></div>
     </div>
-    <div class="panel"><div class="panelhead"><div><h2>Por profissional</h2><p>Sessões realizadas no mês</p></div></div><div class="tablewrap"><table><thead><tr><th>PROFISSIONAL</th><th>ESPECIALIDADE</th><th class="num">SESSÕES</th><th class="num">FALTAS</th><th class="num">REALIZADO</th></tr></thead><tbody id="fin_fProf"></tbody></table></div></div>
+    <div class="panel"><div class="panelhead"><div><h2>Gastos gerais</h2><p>Mercado, faxina, salários, repasses, contas da casa e o que mais sair do caixa</p></div><select id="fin_gCat" onchange="renderFinanceiro()" aria-label="Filtrar categoria"></select></div><div class="tablewrap"><table><thead><tr><th>DATA</th><th>DESCRIÇÃO</th><th>CATEGORIA</th><th>LIGADO A</th><th class="num">VALOR</th><th>SITUAÇÃO</th><th>AÇÕES</th></tr></thead><tbody id="fin_gRows"></tbody></table></div><div id="fin_gAviso"></div></div>
     <div class="panel"><div class="panelhead"><div><h2>Pagamentos pendentes</h2><p>Sessões realizadas no mês que ainda não foram pagas</p></div></div><div class="tablewrap"><table><thead><tr><th>DATA</th><th>PACIENTE</th><th>ESPECIALIDADE</th><th>CONVÊNIO</th><th class="num">VALOR</th><th>AÇÃO</th></tr></thead><tbody id="fin_fPendRows"></tbody></table></div></div>
   </section>
 
   <!-- Convênios (sócias) -->
   <section class="page" id="page-convenios">
     <div class="panel">
-      <div class="panelhead"><div><h2>Valor por sessão de cada convênio</h2><p>O valor entra automaticamente no atendimento quando o convênio é escolhido</p></div><button class="btn btn-primary" onclick="openConvenio()">＋ Novo convênio</button></div>
-      <div class="tablewrap"><table><thead><tr><th>CONVÊNIO</th><th class="num">VALOR POR SESSÃO</th><th class="num">PACIENTES</th><th>SITUAÇÃO</th><th>AÇÕES</th></tr></thead><tbody id="convRows"></tbody></table></div>
+      <div class="panelhead"><div><h2>Valor por sessão de cada convênio</h2><p>Você pode definir um valor diferente por especialidade ou por profissional. Se não houver, vale o padrão.</p></div><button class="btn btn-primary" onclick="openConvenio()">＋ Novo convênio</button></div>
+      <div class="tablewrap"><table><thead><tr><th>CONVÊNIO</th><th class="num">VALOR PADRÃO</th><th>VALORES POR ESPECIALIDADE OU PROFISSIONAL</th><th class="num">PACIENTES</th><th>SITUAÇÃO</th><th>AÇÕES</th></tr></thead><tbody id="convRows"></tbody></table></div>
     </div>
     <div class="notice">Mudar o valor de um convênio vale para os próximos atendimentos. Os já lançados guardam o valor da época, para o financeiro dos meses passados não mudar.</div>
   </section>
@@ -348,7 +372,11 @@ const ESPEC={
 };
 const PAPEL={socia:'Sócia',secretaria:'Secretaria',profissional:'Profissional'};
 const STATUS=['Agendado','Confirmado','Realizado','Faltou','Cancelado'];
-const T={membros:'clin_membros',convenios:'clin_convenios',pacientes:'clin_pacientes',atendimentos:'clin_atendimentos'};
+const T={membros:'clin_membros',convenios:'clin_convenios',pacientes:'clin_pacientes',atendimentos:'clin_atendimentos',cvalores:'clin_convenio_valores',gastos:'clin_gastos'};
+/* E-mails que podem usar o "Ver como" (modo de teste). Só funciona para quem também é sócia no banco. */
+const DEV_EMAILS=['tatianemg@hotmail.com'];
+const GASTO_CAT=['Mercado e copa','Limpeza e faxina','Salários e encargos','Repasse a profissionais','Aluguel e condomínio','Água, luz e internet','Material terapêutico','Manutenção','Impostos e taxas','Marketing','Outros'];
+const CAKE='<svg class="cake" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V12a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9"/><path d="M4 15c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0 2-.6 2.5-.8"/><path d="M2 21h20M12 10V7"/><path d="M12 3.5c.8.8.8 2 0 2.6-.8-.6-.8-1.8 0-2.6z"/></svg>';
 const ICON={
   visao:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
   agenda:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
@@ -358,8 +386,11 @@ const ICON={
   equipe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>'
 };
 
-let user=null,me=null,authMode='login';
-let db={membros:[],convenios:[],pacientes:[],atendimentos:[]};
+let user=null,me=null,realMe=null,authMode='login',faltaV2=false;
+const vazio=()=>({membros:[],convenios:[],pacientes:[],atendimentos:[],cvalores:[],gastos:[]});
+let full=vazio(),db=full;
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const state={page:'agenda',espec:'todas',cal:new Date(),selDate:'',fin:''};
 
 /* ===== Utilidades ===== */
@@ -404,18 +435,36 @@ async function q(promise){const {data,error}=await promise;if(error)throw error;
 async function reloadData(showToast){
   if(!sb||!me)return;
   setSync('Atualizando...');
+  const opcional=async tab=>{try{return await q(sb.from(tab).select('*'))}catch(e){if(/does not exist|could not find the table|schema cache/i.test(e.message||'')){faltaV2=true;return []}throw e}};
   try{
-    const [m,c,p,a]=await Promise.all([
+    faltaV2=false;
+    const [m,c,p,a,cv,g]=await Promise.all([
       q(sb.from(T.membros).select('*').order('nome')),
       q(sb.from(T.convenios).select('*').order('nome')),
       q(sb.from(T.pacientes).select('*').order('nome')),
-      q(sb.from(T.atendimentos).select('*').order('data').order('hora'))
+      q(sb.from(T.atendimentos).select('*').order('data').order('hora')),
+      opcional(T.cvalores),opcional(T.gastos)
     ]);
-    db={membros:m,convenios:c,pacientes:p,atendimentos:a};
+    full={membros:m,convenios:c,pacientes:p,atendimentos:a,cvalores:cv,gastos:g};
+    refreshView();
     setSync('Atualizado '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
     renderAll();
+    if(faltaV2&&realMe?.papel==='socia'&&!reloadData._avisou){reloadData._avisou=true;toast('Rode o arquivo clinica_v2.sql no Supabase para liberar gastos e valores por profissional.')}
     if(showToast)toast('Dados atualizados.');
   }catch(e){console.error(e);setSync('Falha ao carregar',true);alert('Não foi possível carregar os dados: '+friendly(e))}
+}
+/* No modo teste, imita o que o banco mostraria para o papel escolhido */
+const simulando=()=>!!(me&&realMe&&(me.papel!==realMe.papel||me.especialidade!==realMe.especialidade));
+function refreshView(){
+  if(!simulando()){db=full;return}
+  const v={...full};
+  if(me.papel!=='socia')v.gastos=[];
+  if(me.papel==='profissional'){
+    v.atendimentos=full.atendimentos.filter(a=>a.especialidade===me.especialidade);
+    const ids=new Set(v.atendimentos.map(a=>a.paciente_id));
+    v.pacientes=full.pacientes.filter(p=>ids.has(p.id)||(!!p.created_by&&p.created_by===user?.id));
+  }
+  db=v;
 }
 function friendly(e){const m=e?.message||String(e);if(/row-level security|violates row-level/i.test(m))return 'seu acesso não permite esta ação. (Detalhe: '+m+')';if(/permission denied/i.test(m))return 'o banco ainda não liberou as tabelas para o sistema. Rode o arquivo clinica_permissoes.sql no Supabase. (Detalhe: '+m+')';if(/does not exist|could not find the table/i.test(m))return 'as tabelas ainda não foram criadas. Rode o arquivo SQL no Supabase.';if(/foreign key|violates foreign key/i.test(m))return 'este registro está ligado a outros e não pode ser removido.';if(/duplicate key/i.test(m))return 'já existe um registro com esse nome ou e-mail.';return m}
 async function salvar(kind,row,isNew,key='id'){
@@ -424,13 +473,13 @@ async function salvar(kind,row,isNew,key='id'){
     let saved;
     if(isNew)saved=await q(sb.from(T[kind]).insert(row).select().single());
     else{const {[key]:k,...rest}=row;saved=await q(sb.from(T[kind]).update(rest).eq(key,k).select().single())}
-    const i=db[kind].findIndex(x=>x[key]===saved[key]);if(i>=0)db[kind][i]=saved;else db[kind].push(saved);
-    setSync('Salvo');renderAll();return saved;
+    const i=full[kind].findIndex(x=>x[key]===saved[key]);if(i>=0)full[kind][i]=saved;else full[kind].push(saved);
+    refreshView();setSync('Salvo');renderAll();return saved;
   }catch(e){console.error(e);setSync('Erro ao salvar',true);alert('Não foi possível salvar: '+friendly(e));throw e}
 }
 async function excluir(kind,id,key='id'){
   setSync('Excluindo...');
-  try{await q(sb.from(T[kind]).delete().eq(key,id).select());db[kind]=db[kind].filter(x=>x[key]!==id);setSync('Salvo');renderAll();return true}
+  try{await q(sb.from(T[kind]).delete().eq(key,id).select());full[kind]=full[kind].filter(x=>x[key]!==id);refreshView();setSync('Salvo');renderAll();return true}
   catch(e){console.error(e);setSync('Erro',true);alert('Não foi possível excluir: '+friendly(e));return false}
 }
 
@@ -448,15 +497,40 @@ async function enter(u){
   let row=null;
   try{row=await q(sb.from(T.membros).select('*').eq('email',email).maybeSingle())}catch(e){console.error(e);show('authScreen');authError('Não foi possível verificar seu acesso: '+friendly(e));return}
   if(!row||!row.ativo){document.getElementById('blockedEmail').textContent=email;show('blockedScreen');return}
-  me=row;
-  document.getElementById('whoName').textContent=me.nome;
-  document.getElementById('whoRole').textContent=PAPEL[me.papel]+(isProf()?' · '+ESPEC[me.especialidade].nome:'');
-  const h=new Date().getHours();
-  document.getElementById('greeting').textContent=(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+', '+me.nome.split(' ')[0];
-  if(isProf())state.espec=me.especialidade;
-  buildNav();show('mainApp');
+  realMe=row;me=row;
+  if(isDev()){const v=lsGet('hi_sim');if(v&&v!=='real')simPara(v)}
+  applyRoleUI();buildNav();buildDevSwitch();show('mainApp');
   await reloadData();
   showPage(isSocia()?'visao':'agenda');
+}
+const isDev=()=>!!(realMe&&realMe.papel==='socia'&&DEV_EMAILS.includes(realMe.email));
+function simPara(v){
+  if(v==='secretaria')me={...realMe,papel:'secretaria',especialidade:null};
+  else if(v&&v.startsWith('prof:')&&ESPEC[v.slice(5)])me={...realMe,papel:'profissional',especialidade:v.slice(5)};
+  else me=realMe;
+}
+function applySim(v){
+  if(!isDev())return;
+  simPara(v);lsSet('hi_sim',v||'real');
+  refreshView();applyRoleUI();buildNav();buildDevSwitch();
+  showPage(isSocia()?'visao':'agenda');
+  toast(simulando()?'Modo teste: '+papelTexto():'De volta ao seu acesso.');
+}
+const papelTexto=()=>PAPEL[me.papel]+(isProf()?' de '+ESPEC[me.especialidade].nome:'');
+function buildDevSwitch(){
+  const box=document.getElementById('devSwitch');box.classList.toggle('hidden',!isDev());if(!isDev())return;
+  const cur=simulando()?(isProf()?'prof:'+me.especialidade:me.papel):'real';
+  const ops=[['real','Sócia (meu acesso)'],['secretaria','Secretaria'],...Object.entries(ESPEC).map(([k,e])=>['prof:'+k,'Profissional · '+e.nome])];
+  document.getElementById('devSel').innerHTML=ops.map(([v,l])=>`<option value="${v}" ${cur===v?'selected':''}>${l}</option>`).join('');
+}
+function applyRoleUI(){
+  document.getElementById('whoName').textContent=me.nome;
+  document.getElementById('whoRole').textContent=PAPEL[me.papel]+(isProf()?' · '+ESPEC[me.especialidade].nome:'')+(simulando()?' (teste)':'');
+  const h=new Date().getHours();
+  document.getElementById('greeting').textContent=(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+', '+me.nome.split(' ')[0];
+  state.espec=isProf()?me.especialidade:'todas';
+  const b=document.getElementById('simBanner');b.classList.toggle('hidden',!simulando());
+  if(simulando())b.innerHTML=`<span><strong>Modo teste.</strong> Você está vendo o sistema como ${papelTexto()}. O que você salvar aqui vai para o banco de verdade.</span><button class="btn btn-light btn-sm" onclick="applySim('real')">Voltar ao meu acesso</button>`;
 }
 function toggleAuthMode(){
   authMode=authMode==='login'?'signup':'login';authError('');const s=authMode==='signup';
@@ -482,7 +556,7 @@ async function handleAuth(e){
   finally{btn.disabled=false;if(btn.textContent==='Aguarde...')btn.textContent=label}
 }
 async function sendRecovery(){authError('');const email=document.getElementById('authEmail').value.trim();if(!email){authError('Digite seu e-mail para receber o link.');return}const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.href.split('#')[0]});authError(error?error.message:'Se o e-mail estiver cadastrado, você vai receber o link para trocar a senha.')}
-async function logout(){if(sb)await sb.auth.signOut();user=null;me=null;db={membros:[],convenios:[],pacientes:[],atendimentos:[]};show('authScreen')}
+async function logout(){if(sb)await sb.auth.signOut();user=null;me=null;realMe=null;full=vazio();db=full;show('authScreen')}
 
 /* ===== Navegação ===== */
 function navItems(){
@@ -553,7 +627,7 @@ function pickDay(iso){state.selDate=state.selDate===iso?'':iso;document.getEleme
 function renderAgenda(){
   if(!state.selDate&&!renderAgenda._init){state.selDate=todayISO();document.getElementById('agDate').value=state.selDate;renderAgenda._init=true}
   if(state.selDate){const d=new Date(state.selDate+'T12:00:00');if(d.getMonth()!==state.cal.getMonth()||d.getFullYear()!==state.cal.getFullYear())state.cal=new Date(d.getFullYear(),d.getMonth(),1)}
-  renderTabs();renderCalendar();renderAgendaList();
+  renderAgBday();renderTabs();renderCalendar();renderAgendaList();
 }
 function renderCalendar(){
   const y=state.cal.getFullYear(),m=state.cal.getMonth();
@@ -579,7 +653,7 @@ function renderAgendaList(){
   const cols=6+(showVal?1:0)+(showPag?1:0)+(showEsp?1:0)-1;
   document.getElementById('agRows').innerHTML=rows.length?rows.map(a=>{const p=pacienteDe(a.paciente_id);return `<tr>
     <td><strong>${state.selDate?hhmm(a.hora):dateBR(a.data)}</strong>${state.selDate?`<br><small style="color:var(--muted)">${a.duracao} min</small>`:`<br><small style="color:var(--muted)">${hhmm(a.hora)}</small>`}</td>
-    <td><div class="person"><div class="avatar">${initials(p?.nome)}</div><div><strong>${esc(p?.nome||'Paciente sem acesso')}</strong><small>${p?.responsavel?'Resp.: '+esc(p.responsavel):(p?.nascimento?idade(p.nascimento):'')}</small></div></div></td>
+    <td><div class="person"><div class="avatar">${initials(p?.nome)}</div><div><strong>${esc(p?.nome||'Paciente sem acesso')}</strong><small>${p&&aniversarioHoje(p)?`<span class="bdaytag">${CAKE} Aniversário hoje</span>`:(p?.responsavel?'Resp.: '+esc(p.responsavel):(p?.nascimento?idade(p.nascimento):''))}</small></div></div></td>
     ${showEsp?`<td>${tagEspec(a.especialidade)}</td>`:''}
     <td>${esc(nomeMembro(a.profissional_email))}</td>
     <td>${esc(nomeConvenio(a.convenio_id))}</td>
@@ -599,7 +673,7 @@ function openAtendimento(a={}){
   const convs=db.convenios.filter(c=>c.ativo||c.id===a.convenio_id);
   const pac0=pacienteDe(a.paciente_id)||null;
   const conv0=a.convenio_id||pac0?.convenio_id||convs.find(c=>/particular/i.test(c.nome))?.id||convs[0]?.id||'';
-  const valor0=a.valor??(convenioDe(conv0)?.valor??50);
+  const valor0=a.valor??valorPara(conv0,esp,a.profissional_email||'');
   openModal(novo?'Novo atendimento':'Editar atendimento',`<form id="atForm"><div class="formgrid">
     <div class="formgroup full"><label for="fPac">Paciente *</label><select id="fPac" name="paciente_id" required><option value="">Selecione</option>${pacs.map(p=>`<option value="${p.id}" ${a.paciente_id===p.id?'selected':''}>${esc(p.nome)}${p.responsavel?' · resp. '+esc(p.responsavel):''}</option>`).join('')}</select></div>
     <div class="formgroup"><label for="fEsp">Especialidade *</label><select id="fEsp" name="especialidade" ${isProf()?'disabled':''}>${esps.map(k=>`<option value="${k}" ${esp===k?'selected':''}>${ESPEC[k].nome}</option>`).join('')}</select></div>
@@ -608,30 +682,31 @@ function openAtendimento(a={}){
     <div class="formgroup"><label for="fHora">Horário *</label><input class="field" id="fHora" name="hora" type="time" required value="${hhmm(a.hora)||'08:00'}"></div>
     <div class="formgroup"><label for="fDur">Duração (min)</label><input class="field" id="fDur" name="duracao" type="number" min="10" step="5" value="${a.duracao||50}"></div>
     <div class="formgroup"><label for="fConv">Convênio</label><select id="fConv" name="convenio_id">${convs.map(c=>`<option value="${c.id}" ${conv0===c.id?'selected':''}>${esc(c.nome)}${isProf()?'':' · '+money(c.valor)}</option>`).join('')}</select></div>
-    <div class="formgroup ${isProf()?'hidden':''}"><label for="fValor">Valor da sessão (R$)</label><input class="field" id="fValor" name="valor" type="number" min="0" step="0.01" value="${valor0}" ${isSocia()?'':'readonly'}><span class="hint">${isSocia()?'Vem do convênio. Você pode ajustar só esta sessão.':'Vem do convênio. Só as sócias alteram.'}</span></div>
+    <div class="formgroup ${isProf()?'hidden':''}"><label for="fValor">Valor da sessão (R$)</label><input class="field" id="fValor" name="valor" type="number" min="0" step="0.01" value="${valor0}" ${isSocia()?'':'readonly'}><span class="hint">${isSocia()?'Vem do convênio e da profissional. Você pode ajustar só esta sessão.':'Vem do convênio e da profissional. Só as sócias alteram.'}</span></div>
     <div class="formgroup"><label for="fStatus">Status</label><select id="fStatus" name="status">${STATUS.map(s=>`<option ${(a.status||'Agendado')===s?'selected':''}>${s}</option>`).join('')}</select></div>
     <div class="formgroup ${veTudo()?'':'hidden'}"><label for="fPag">Pagamento</label><select id="fPag" name="pagamento"><option ${a.pagamento!=='Pago'?'selected':''}>Pendente</option><option ${a.pagamento==='Pago'?'selected':''}>Pago</option></select></div>
     ${novo?`<div class="formgroup"><label for="fRep">Repetir toda semana</label><select id="fRep" name="repetir">${[1,2,3,4,6,8,10,12,16,20,24].map(n=>`<option value="${n}">${n===1?'Não repetir':n+' semanas'}</option>`).join('')}</select><span class="hint">Cria as próximas sessões no mesmo dia e horário.</span></div>`:''}
     <div class="formgroup full"><label for="fObs">Observações administrativas</label><textarea id="fObs" name="observacoes" rows="2" placeholder="Ex.: guia autorizada até março; vem com a avó">${esc(a.observacoes||'')}</textarea></div>
   </div><div class="modalactions"><button type="button" class="btn btn-light" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" id="atSave">Salvar atendimento</button></div></form>`);
   const fEsp=document.getElementById('fEsp'),fProf=document.getElementById('fProf'),fConv=document.getElementById('fConv'),fValor=document.getElementById('fValor'),fPac=document.getElementById('fPac');
-  const fillProf=()=>{const l=profissionaisDe(fEsp.value);const cur=a.profissional_email||(isProf()?me.email:'');fProf.innerHTML=(l.length?'':'<option value="">Nenhuma profissional cadastrada</option>')+(l.length>1||!l.length?'':'')+l.map(m=>`<option value="${m.email}" ${cur===m.email?'selected':''}>${esc(m.nome)}</option>`).join('')+(l.length&&!isProf()?'<option value="">A definir</option>':'');if(cur&&!l.some(m=>m.email===cur))fProf.insertAdjacentHTML('afterbegin',`<option value="${esc(cur)}" selected>${esc(nomeMembro(cur))}</option>`)};
-  fillProf();fEsp.onchange=fillProf;
-  fConv.onchange=()=>{const c=convenioDe(fConv.value);if(c)fValor.value=c.valor};
-  fPac.onchange=()=>{const p=pacienteDe(fPac.value);if(novo&&p?.convenio_id&&convs.some(c=>c.id===p.convenio_id)){fConv.value=p.convenio_id;fConv.onchange()}};
+  const fillProf=()=>{const l=profissionaisDe(fEsp.value);const cur=a.profissional_email||(isProf()&&!simulando()?me.email:'');fProf.innerHTML=(l.length?'':'<option value="">Nenhuma profissional cadastrada</option>')+(l.length>1||!l.length?'':'')+l.map(m=>`<option value="${m.email}" ${cur===m.email?'selected':''}>${esc(m.nome)}</option>`).join('')+(l.length&&!isProf()?'<option value="">A definir</option>':'');if(cur&&!l.some(m=>m.email===cur))fProf.insertAdjacentHTML('afterbegin',`<option value="${esc(cur)}" selected>${esc(nomeMembro(cur))}</option>`)};
+  const recalc=()=>{fValor.value=valorPara(fConv.value,isProf()?me.especialidade:fEsp.value,fProf.value)};
+  fillProf();if(novo)recalc();
+  fEsp.onchange=()=>{fillProf();recalc()};fProf.onchange=recalc;fConv.onchange=recalc;
+  fPac.onchange=()=>{const p=pacienteDe(fPac.value);if(novo&&p?.convenio_id&&convs.some(c=>c.id===p.convenio_id)){fConv.value=p.convenio_id;recalc()}};
   document.getElementById('atForm').onsubmit=ev=>saveAtendimento(ev,a);
 }
 async function saveAtendimento(e,orig){
   e.preventDefault();const f=new FormData(e.target),novo=!orig.id;
   const base={paciente_id:f.get('paciente_id'),especialidade:isProf()?me.especialidade:f.get('especialidade'),profissional_email:f.get('profissional_email')||null,data:f.get('data'),hora:f.get('hora'),duracao:Number(f.get('duracao')||50),convenio_id:f.get('convenio_id')||null,status:f.get('status'),observacoes:(f.get('observacoes')||'').trim()};
-  base.valor=isSocia()?Number(f.get('valor')||0):(novo||base.convenio_id!==orig.convenio_id?Number(convenioDe(base.convenio_id)?.valor??50):Number(orig.valor));
+  base.valor=isSocia()?Number(f.get('valor')||0):(novo||base.convenio_id!==orig.convenio_id||base.especialidade!==orig.especialidade||base.profissional_email!==orig.profissional_email?valorPara(base.convenio_id,base.especialidade,base.profissional_email):Number(orig.valor));
   if(veTudo())base.pagamento=f.get('pagamento');
   const reps=novo?Number(f.get('repetir')||1):1;
   const linhas=[...Array(reps)].map((_,i)=>({...base,id:novo?uid():orig.id,data:addDays(base.data,i*7)}));
   if(base.profissional_email){const choques=linhas.filter(l=>db.atendimentos.some(x=>x.id!==l.id&&x.profissional_email===base.profissional_email&&x.data===l.data&&hhmm(x.hora)===l.hora&&x.status!=='Cancelado'));if(choques.length&&!confirm(`${nomeMembro(base.profissional_email)} já tem atendimento em ${choques.length===1?dateBR(choques[0].data):choques.length+' das datas'} às ${base.hora}. Salvar mesmo assim?`))return}
   const btn=document.getElementById('atSave');btn.disabled=true;
   try{
-    if(novo&&reps>1){setSync('Salvando...');const saved=await q(sb.from(T.atendimentos).insert(linhas).select());db.atendimentos.push(...saved);setSync('Salvo');renderAll();closeModal();toast(`${saved.length} sessões marcadas, toda ${new Date(base.data+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'})} às ${base.hora}.`);return}
+    if(novo&&reps>1){setSync('Salvando...');const saved=await q(sb.from(T.atendimentos).insert(linhas).select());full.atendimentos.push(...saved);refreshView();setSync('Salvo');renderAll();closeModal();toast(`${saved.length} sessões marcadas, toda ${new Date(base.data+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'})} às ${base.hora}.`);return}
     await salvar('atendimentos',linhas[0],novo);closeModal();toast('Atendimento salvo.');
   }catch(err){if(btn)btn.disabled=false;if(novo&&reps>1){setSync('Erro ao salvar',true);alert('Não foi possível salvar: '+friendly(err))}}
 }
@@ -653,7 +728,7 @@ function openPaciente(p={}){
   const def=p.id?p.convenio_id:(convs.find(c=>/particular/i.test(c.nome))?.id||'');
   openModal(p.id?'Editar paciente':'Novo paciente',`<form id="pacForm"><div class="formgrid">
     <div class="formgroup full"><label for="pNome">Nome da criança *</label><input class="field" id="pNome" name="nome" required value="${esc(p.nome||'')}"></div>
-    <div class="formgroup"><label for="pNasc">Data de nascimento</label><input class="field" id="pNasc" name="nascimento" type="date" max="${todayISO()}" value="${esc(p.nascimento||'')}"></div>
+    <div class="formgroup"><label for="pNasc">Data de nascimento</label><input class="field" id="pNasc" name="nascimento" type="date" max="${todayISO()}" value="${esc(p.nascimento||'')}"><span class="hint">Usada para o aviso de aniversário na agenda.</span></div>
     <div class="formgroup"><label for="pResp">Responsável</label><input class="field" id="pResp" name="responsavel" value="${esc(p.responsavel||'')}" placeholder="Nome da mãe, pai ou responsável"></div>
     <div class="formgroup"><label for="pTel">Telefone (WhatsApp)</label><input class="field" id="pTel" name="telefone" value="${esc(p.telefone||'')}" placeholder="(00) 00000-0000"></div>
     <div class="formgroup"><label for="pEmail">E-mail do responsável</label><input class="field" id="pEmail" name="email" type="email" value="${esc(p.email||'')}"></div>
@@ -674,38 +749,160 @@ function renderFinanceiro(){
   document.getElementById('finLabel').textContent=monthLabel(mes);
   const l=db.atendimentos.filter(a=>a.data.startsWith(mes)&&a.status!=='Cancelado');
   const real=l.filter(a=>a.status==='Realizado'),falt=l.filter(a=>a.status==='Faltou');
-  const sum=arr=>arr.reduce((s,a)=>s+Number(a.valor||0),0);
+  const gastos=db.gastos.filter(g=>g.data.startsWith(mes));
+  const sum=(arr,k='valor')=>arr.reduce((s,a)=>s+Number(a[k]||0),0);
+  const pago=real.filter(a=>a.pagamento==='Pago'),totG=sum(gastos),res=sum(real)-totG;
   document.getElementById('fin_fPrev').textContent=money(sum(l));
   document.getElementById('fin_fReal').textContent=money(sum(real));
-  document.getElementById('fin_fRealFoot').textContent=`${real.length} ${real.length===1?'sessão realizada':'sessões realizadas'}`;
-  document.getElementById('fin_fRec').textContent=money(sum(real.filter(a=>a.pagamento==='Pago')));
-  document.getElementById('fin_fPend').textContent=money(sum(real.filter(a=>a.pagamento!=='Pago')));
-  document.getElementById('fin_fFaltas').textContent=falt.length;
-  document.getElementById('fin_fFaltasFoot').textContent=l.length?`${Math.round(falt.length/l.length*100)}% dos agendamentos`:'Sem agendamentos';
-  document.getElementById('fin_fEspec').innerHTML=Object.keys(ESPEC).map(k=>{const r=real.filter(a=>a.especialidade===k);return `<tr><td>${tagEspec(k)} ${ESPEC[k].nome}</td><td class="num">${r.length}</td><td class="num">${falt.filter(a=>a.especialidade===k).length}</td><td class="num money">${money(sum(r))}</td><td class="num">${money(sum(r.filter(a=>a.pagamento==='Pago')))}</td></tr>`}).join('');
+  document.getElementById('fin_fRealFoot').textContent=`${real.length} ${real.length===1?'sessão':'sessões'} · ${falt.length} ${falt.length===1?'falta':'faltas'}`;
+  document.getElementById('fin_fRec').textContent=money(sum(pago));
+  document.getElementById('fin_fRecFoot').textContent=`${money(sum(real)-sum(pago))} a receber`;
+  document.getElementById('fin_fGast').textContent=money(totG);
+  const aPagar=sum(gastos.filter(g=>!g.pago));
+  document.getElementById('fin_fGastFoot').textContent=`${gastos.length} ${gastos.length===1?'lançamento':'lançamentos'}${aPagar?' · '+money(aPagar)+' a pagar':''}`;
+  const rEl=document.getElementById('fin_fRes');rEl.textContent=money(res);rEl.classList.toggle('neg',res<0);
+  // Tabela por especialidade e profissional
+  const cel=v=>`<td class="num ${v<0?'neg':''}">${money(v)}</td>`;
+  const linha=(cls,label,r,f,g)=>`<tr class="${cls}"><td>${label}</td><td class="num">${r.length}</td><td class="num">${f.length}</td><td class="num money">${money(sum(r))}</td><td class="num">${money(sum(r.filter(a=>a.pagamento==='Pago')))}</td><td class="num">${money(sum(g))}</td>${cel(sum(r)-sum(g))}</tr>`;
+  let html='';
+  Object.keys(ESPEC).forEach(k=>{
+    const rE=real.filter(a=>a.especialidade===k),fE=falt.filter(a=>a.especialidade===k),gE=gastos.filter(g=>g.especialidade===k);
+    html+=linha('grp',`${tagEspec(k)} ${ESPEC[k].nome}`,rE,fE,gE);
+    const emails=[...new Set([...profissionaisDe(k).map(m=>m.email),...rE.concat(fE).map(a=>a.profissional_email||''),...gE.map(g=>g.profissional_email||'')])];
+    emails.forEach(em=>{
+      const r=rE.filter(a=>(a.profissional_email||'')===em),f=fE.filter(a=>(a.profissional_email||'')===em),g=gE.filter(x=>(x.profissional_email||'')===em);
+      if(!em&&!r.length&&!f.length&&!g.length)return;
+      html+=linha('sub',esc(em?nomeMembro(em):(g.length&&!r.length&&!f.length?'Gastos da especialidade':'Sem profissional definida')),r,f,g);
+    });
+  });
+  const gGeral=gastos.filter(g=>!g.especialidade);
+  html+=`<tr class="grp"><td>Gastos gerais da clínica</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">${money(sum(gGeral))}</td>${cel(-sum(gGeral))}</tr>`;
+  html+=`<tr class="tot"><td>Total do mês</td><td class="num">${real.length}</td><td class="num">${falt.length}</td><td class="num">${money(sum(real))}</td><td class="num">${money(sum(pago))}</td><td class="num">${money(totG)}</td>${cel(res)}</tr>`;
+  document.getElementById('fin_fEspec').innerHTML=html;
+  // Gastos por categoria
+  const porCat={};gastos.forEach(g=>porCat[g.categoria]=(porCat[g.categoria]||0)+Number(g.valor));
+  const cats=Object.entries(porCat).sort((a,b)=>b[1]-a[1]),maxC=Math.max(1,...cats.map(c=>c[1]));
+  document.getElementById('fin_fCat').innerHTML=cats.length?cats.map(([c,v])=>`<div class="barrow"><span>${esc(c)}</span><div class="bartrack"><div class="barfill" style="width:${v/maxC*100}%;background:var(--bordo2)"></div></div><strong style="text-align:right">${money(v)}</strong></div>`).join(''):'<div class="empty">Nenhum gasto lançado neste mês.</div>';
+  // Por convênio
   const porConv={};real.forEach(a=>{const k=a.convenio_id||'_';(porConv[k]=porConv[k]||[]).push(a)});
   const conv=Object.entries(porConv).sort((a,b)=>sum(b[1])-sum(a[1]));
   document.getElementById('fin_fConv').innerHTML=conv.length?conv.map(([k,arr])=>`<tr><td>${esc(k==='_'?'Sem convênio':nomeConvenio(k))}</td><td class="num">${arr.length}</td><td class="num money">${money(sum(arr))}</td></tr>`).join(''):'<tr><td colspan="3" class="empty">Nenhuma sessão realizada neste mês.</td></tr>';
-  const porProf={};[...real,...falt].forEach(a=>{const k=a.profissional_email||'_';(porProf[k]=porProf[k]||[]).push(a)});
-  const prof=Object.entries(porProf).sort((a,b)=>sum(b[1].filter(x=>x.status==='Realizado'))-sum(a[1].filter(x=>x.status==='Realizado')));
-  document.getElementById('fin_fProf').innerHTML=prof.length?prof.map(([k,arr])=>{const r=arr.filter(a=>a.status==='Realizado');return `<tr><td>${esc(k==='_'?'Sem profissional definido':nomeMembro(k))}</td><td>${tagEspec(arr[0].especialidade)}</td><td class="num">${r.length}</td><td class="num">${arr.length-r.length}</td><td class="num money">${money(sum(r))}</td></tr>`}).join(''):'<tr><td colspan="5" class="empty">Nenhuma sessão realizada neste mês.</td></tr>';
+  // Lista de gastos
+  const selC=document.getElementById('fin_gCat'),curC=selC.value;
+  selC.innerHTML='<option value="">Todas as categorias</option>'+GASTO_CAT.map(c=>`<option ${curC===c?'selected':''}>${c}</option>`).join('');
+  const gl=gastos.filter(g=>!selC.value||g.categoria===selC.value).sort((a,b)=>a.data.localeCompare(b.data));
+  document.getElementById('fin_gRows').innerHTML=gl.length?gl.map(g=>`<tr><td>${dateBR(g.data)}</td><td><strong>${esc(g.descricao)}</strong>${g.observacoes?`<br><small style="color:var(--muted)">${esc(g.observacoes)}</small>`:''}</td><td>${esc(g.categoria)}</td><td>${g.especialidade?tagEspec(g.especialidade)+(g.profissional_email?' '+esc(nomeMembro(g.profissional_email)):''):(g.profissional_email?esc(nomeMembro(g.profissional_email)):'<span style="color:var(--muted)">Clínica</span>')}</td><td class="num money">${money(g.valor)}</td><td><button class="status ${g.pago?'s-pago':'s-pendente'}" style="border:0;cursor:pointer" onclick="toggleGastoPago('${g.id}')" title="Clique para alternar">${g.pago?'Pago':'A pagar'}</button></td><td><button class="btn btn-light btn-sm" onclick="editGasto('${g.id}')">Editar</button> <button class="btn btn-danger btn-sm" onclick="deleteGasto('${g.id}')">Excluir</button></td></tr>`).join(''):`<tr><td colspan="7" class="empty">${selC.value?'Nenhum gasto nessa categoria neste mês.':'Nenhum gasto lançado em '+monthLabel(mes)+'.'}</td></tr>`;
+  document.getElementById('fin_gAviso').innerHTML=faltaV2?'<div class="notice rose" style="margin-top:12px">Os gastos ainda não estão liberados no banco. Rode o arquivo clinica_v2.sql no Supabase e clique em Atualizar dados.</div>':'';
+  // Pendentes
   const pend=real.filter(a=>a.pagamento!=='Pago').sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
   document.getElementById('fin_fPendRows').innerHTML=pend.length?pend.map(a=>`<tr><td>${dateBR(a.data)}</td><td>${esc(nomePaciente(a.paciente_id))}</td><td>${tagEspec(a.especialidade)}</td><td>${esc(nomeConvenio(a.convenio_id))}</td><td class="num money">${money(a.valor)}</td><td><button class="btn btn-green btn-sm" onclick="quickUpdate('${a.id}',{pagamento:'Pago'})">Marcar pago</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">Nenhum pagamento pendente neste mês.</td></tr>';
 }
 
-/* ===== Convênios ===== */
-function renderConvenios(){
-  document.getElementById('convRows').innerHTML=db.convenios.length?db.convenios.map(c=>{const n=db.pacientes.filter(p=>p.convenio_id===c.id).length;return `<tr><td><strong>${esc(c.nome)}</strong></td><td class="num money">${money(c.valor)}</td><td class="num">${n}</td><td><span class="status ${c.ativo?'s-realizado':'s-cancelado'}">${c.ativo?'Ativo':'Inativo'}</span></td><td><button class="btn btn-light btn-sm" onclick="openConvenio(db.convenios.find(x=>x.id==='${c.id}'))">Editar</button> <button class="btn btn-danger btn-sm" onclick="deleteConvenio('${c.id}')">Excluir</button></td></tr>`}).join(''):'<tr><td colspan="5" class="empty">Nenhum convênio cadastrado.</td></tr>';
+/* ===== Gastos gerais ===== */
+function addMonthsISO(iso,n){const [y,m,d]=iso.split('-').map(Number);const last=new Date(y,m+n,0).getDate();return `${new Date(y,m-1+n,1).getFullYear()}-${pad(new Date(y,m-1+n,1).getMonth()+1)}-${pad(Math.min(d,last))}`}
+function openGasto(g={}){
+  if(faltaV2){alert('Rode o arquivo clinica_v2.sql no Supabase para liberar os gastos.');return}
+  const novo=!g.id;
+  const dia=g.data||(todayISO().startsWith(state.fin||todayISO().slice(0,7))?todayISO():(state.fin+'-01'));
+  openModal(novo?'Novo gasto':'Editar gasto',`<form id="gForm"><div class="formgrid">
+    <div class="formgroup full"><label for="gDesc">Descrição *</label><input class="field" id="gDesc" name="descricao" required value="${esc(g.descricao||'')}" placeholder="Ex.: compras do mês, faxina, salário da secretaria"></div>
+    <div class="formgroup"><label for="gCat">Categoria</label><select id="gCat" name="categoria">${GASTO_CAT.map(c=>`<option ${(g.categoria||'Outros')===c?'selected':''}>${c}</option>`).join('')}</select></div>
+    <div class="formgroup"><label for="gValor">Valor (R$) *</label><input class="field" id="gValor" name="valor" type="number" min="0.01" step="0.01" required value="${g.valor??''}"></div>
+    <div class="formgroup"><label for="gData">Data *</label><input class="field" id="gData" name="data" type="date" required value="${dia}"></div>
+    <div class="formgroup"><label for="gPago">Situação</label><select id="gPago" name="pago"><option value="1" ${g.pago!==false?'selected':''}>Pago</option><option value="0" ${g.pago===false?'selected':''}>A pagar</option></select></div>
+    <div class="formgroup"><label for="gEsp">Especialidade</label><select id="gEsp" name="especialidade"><option value="">Geral da clínica</option>${Object.entries(ESPEC).map(([k,e])=>`<option value="${k}" ${g.especialidade===k?'selected':''}>${e.nome}</option>`).join('')}</select><span class="hint">Ligue a uma especialidade para ver o resultado dela.</span></div>
+    <div class="formgroup"><label for="gProf">Profissional</label><select id="gProf" name="profissional_email"></select><span class="hint">Use para repasses e gastos de uma profissional.</span></div>
+    ${novo?`<div class="formgroup"><label for="gRep">Repetir todo mês</label><select id="gRep" name="repetir">${[1,2,3,6,12].map(n=>`<option value="${n}">${n===1?'Não repetir':n+' meses'}</option>`).join('')}</select><span class="hint">Para gastos fixos, como faxina e salários.</span></div>`:''}
+    <div class="formgroup full"><label for="gObs">Observações</label><textarea id="gObs" name="observacoes" rows="2">${esc(g.observacoes||'')}</textarea></div>
+  </div><div class="modalactions"><button type="button" class="btn btn-light" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" id="gSave">Salvar gasto</button></div></form>`);
+  const gEsp=document.getElementById('gEsp'),gProf=document.getElementById('gProf');
+  const fill=()=>{const l=gEsp.value?profissionaisDe(gEsp.value):db.membros.filter(m=>m.ativo&&m.papel==='profissional').sort((a,b)=>a.nome.localeCompare(b.nome));gProf.innerHTML='<option value="">Nenhuma</option>'+l.map(m=>`<option value="${m.email}" ${g.profissional_email===m.email?'selected':''}>${esc(m.nome)}${gEsp.value?'':' · '+ESPEC[m.especialidade].curto}</option>`).join('')};
+  fill();gEsp.onchange=fill;
+  gProf.onchange=()=>{const m=membroDe(gProf.value);if(m&&!gEsp.value){gEsp.value=m.especialidade;fill();gProf.value=m.email}};
+  document.getElementById('gForm').onsubmit=async ev=>{
+    ev.preventDefault();const f=new FormData(ev.target);
+    const base={descricao:f.get('descricao').trim(),categoria:f.get('categoria'),valor:Number(f.get('valor')),data:f.get('data'),pago:f.get('pago')==='1',especialidade:f.get('especialidade')||null,profissional_email:f.get('profissional_email')||null,observacoes:(f.get('observacoes')||'').trim()};
+    const reps=novo?Number(f.get('repetir')||1):1;
+    document.getElementById('gSave').disabled=true;
+    try{
+      if(reps>1){setSync('Salvando...');const rows=[...Array(reps)].map((_,i)=>({...base,id:uid(),data:addMonthsISO(base.data,i),pago:i===0?base.pago:false}));const saved=await q(sb.from(T.gastos).insert(rows).select());full.gastos.push(...saved);refreshView();setSync('Salvo');renderAll();closeModal();toast(`${saved.length} lançamentos criados, um por mês.`);return}
+      await salvar('gastos',{...base,id:g.id||uid()},novo);closeModal();toast('Gasto salvo.');
+    }catch(e){const b=document.getElementById('gSave');if(b)b.disabled=false;if(reps>1){setSync('Erro ao salvar',true);alert('Não foi possível salvar: '+friendly(e))}}
+  };
 }
+function editGasto(id){const g=db.gastos.find(x=>x.id===id);if(g)openGasto(g)}
+async function deleteGasto(id){const g=db.gastos.find(x=>x.id===id);if(!g)return;if(!confirm(`Excluir o gasto "${g.descricao}" de ${dateBR(g.data)}?`))return;if(await excluir('gastos',id))toast('Gasto excluído.')}
+async function toggleGastoPago(id){const g=db.gastos.find(x=>x.id===id);if(!g)return;try{await salvar('gastos',{id,pago:!g.pago},false);toast(g.pago?'Marcado como a pagar.':'Marcado como pago.')}catch(e){}}
+
+/* ===== Valor da sessão ===== */
+// Prioridade: valor da profissional > valor da especialidade > valor padrão do convênio
+function valorPara(convId,esp,prof){
+  const c=convenioDe(convId);if(!c)return 50;
+  const ov=db.cvalores.filter(v=>v.convenio_id===convId&&v.especialidade===esp);
+  const p=prof&&ov.find(v=>v.profissional_email===prof);if(p)return Number(p.valor);
+  const e=ov.find(v=>!v.profissional_email);if(e)return Number(e.valor);
+  return Number(c.valor);
+}
+
+/* ===== Aniversários ===== */
+function aniversarioHoje(p){if(!p?.nascimento)return false;const n=new Date();return p.nascimento.slice(5)===`${pad(n.getMonth()+1)}-${pad(n.getDate())}`}
+function renderAgBday(){
+  const el=document.getElementById('agBday');
+  const list=db.pacientes.filter(p=>p.nascimento).map(p=>({p,...proximoAniv(p.nascimento)})).filter(x=>x.days<=7).sort((a,b)=>a.days-b.days);
+  el.innerHTML=list.length?`<div class="bdaystrip"><strong>${CAKE} Aniversários da semana</strong>${list.map(x=>`<span class="bdaychip ${x.days===0?'today':''}">${esc(x.p.nome.split(' ')[0])} · ${x.days===0?'hoje':x.days===1?'amanhã':x.date.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} · ${x.turning} ${x.turning===1?'ano':'anos'}</span>`).join('')}</div>`:'';
+}
+
+/* ===== Convênios ===== */
+function resumoValores(convId){
+  const l=db.cvalores.filter(v=>v.convenio_id===convId).sort((a,b)=>a.especialidade.localeCompare(b.especialidade));
+  if(!l.length)return '<span style="color:var(--muted)">Padrão para todas</span>';
+  const txt=l.map(v=>`${v.profissional_email?esc(nomeMembro(v.profissional_email).split(' ')[0]):ESPEC[v.especialidade].curto}: ${money(v.valor)}`);
+  return txt.slice(0,3).join(' · ')+(txt.length>3?` <small style="color:var(--muted)">+${txt.length-3}</small>`:'');
+}
+function renderConvenios(){
+  document.getElementById('convRows').innerHTML=db.convenios.length?db.convenios.map(c=>{const n=db.pacientes.filter(p=>p.convenio_id===c.id).length;return `<tr><td><strong>${esc(c.nome)}</strong></td><td class="num money">${money(c.valor)}</td><td>${resumoValores(c.id)}</td><td class="num">${n}</td><td><span class="status ${c.ativo?'s-realizado':'s-cancelado'}">${c.ativo?'Ativo':'Inativo'}</span></td><td><button class="btn btn-light btn-sm" onclick="openConvenio(db.convenios.find(x=>x.id==='${c.id}'))">Editar</button> <button class="btn btn-danger btn-sm" onclick="deleteConvenio('${c.id}')">Excluir</button></td></tr>`}).join(''):'<tr><td colspan="6" class="empty">Nenhum convênio cadastrado.</td></tr>';
+}
+let ovEdit=[];
+function ovRows(){
+  if(!ovEdit.length)return '<div class="hint" style="padding:4px 2px 10px">Nenhum valor específico. Vale o valor padrão para todas as especialidades.</div>';
+  return ovEdit.map((v,i)=>`<div class="ovrow">
+    <select aria-label="Especialidade" onchange="ovEdit[${i}].especialidade=this.value;ovEdit[${i}].profissional_email=null;drawOvs()">${Object.entries(ESPEC).map(([k,e])=>`<option value="${k}" ${v.especialidade===k?'selected':''}>${e.nome}</option>`).join('')}</select>
+    <select aria-label="Profissional" onchange="ovEdit[${i}].profissional_email=this.value||null"><option value="">Todas da especialidade</option>${profissionaisDe(v.especialidade).map(m=>`<option value="${m.email}" ${v.profissional_email===m.email?'selected':''}>${esc(m.nome)}</option>`).join('')}</select>
+    <input class="field" type="number" min="0" step="0.01" value="${v.valor}" aria-label="Valor" oninput="ovEdit[${i}].valor=this.value">
+    <button type="button" class="btn btn-danger btn-sm" aria-label="Remover" onclick="ovEdit.splice(${i},1);drawOvs()">×</button></div>`).join('');
+}
+function drawOvs(){document.getElementById('ovList').innerHTML=ovRows()}
 function openConvenio(c={}){
+  ovEdit=db.cvalores.filter(v=>v.convenio_id===c.id).map(v=>({...v}));
   openModal(c.id?'Editar convênio':'Novo convênio',`<form id="convForm"><div class="formgrid">
     <div class="formgroup full"><label for="cNome">Nome do convênio *</label><input class="field" id="cNome" name="nome" required value="${esc(c.nome||'')}" placeholder="Ex.: Unimed, Particular"></div>
-    <div class="formgroup"><label for="cValor">Valor por sessão (R$) *</label><input class="field" id="cValor" name="valor" type="number" min="0" step="0.01" required value="${c.valor??50}"></div>
+    <div class="formgroup"><label for="cValor">Valor padrão por sessão (R$) *</label><input class="field" id="cValor" name="valor" type="number" min="0" step="0.01" required value="${c.valor??50}"></div>
     <div class="formgroup"><label for="cAtivo">Situação</label><select id="cAtivo" name="ativo"><option value="1" ${c.ativo!==false?'selected':''}>Ativo</option><option value="0" ${c.ativo===false?'selected':''}>Inativo (não aparece em novos atendimentos)</option></select></div>
-  </div><div class="modalactions"><button type="button" class="btn btn-light" onclick="closeModal()">Cancelar</button><button class="btn btn-primary">Salvar convênio</button></div></form>`);
-  document.getElementById('convForm').onsubmit=async ev=>{ev.preventDefault();const f=new FormData(ev.target);try{await salvar('convenios',{id:c.id||uid(),nome:f.get('nome').trim(),valor:Number(f.get('valor')),ativo:f.get('ativo')==='1'},!c.id);closeModal();toast('Convênio salvo.')}catch(e){}};
+    <div class="formgroup full"><label>Valores por especialidade ou profissional</label>
+      <div class="ovbox">${faltaV2?'<div class="notice rose">Rode o arquivo clinica_v2.sql no Supabase para liberar valores por profissional.</div>':`<div id="ovList">${ovRows()}</div><button type="button" class="btn btn-light btn-sm" onclick="ovEdit.push({id:null,especialidade:'${Object.keys(ESPEC)[0]}',profissional_email:null,valor:Number(document.getElementById('cValor').value)||50});drawOvs()">＋ Adicionar valor específico</button>`}</div>
+      <span class="hint">Ordem do cálculo: valor da profissional; se não houver, valor da especialidade; se não houver, o padrão.</span></div>
+  </div><div class="modalactions"><button type="button" class="btn btn-light" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" id="cSave">Salvar convênio</button></div></form>`);
+  document.getElementById('convForm').onsubmit=async ev=>{
+    ev.preventDefault();const f=new FormData(ev.target);
+    const chaves=ovEdit.map(v=>v.especialidade+'|'+(v.profissional_email||''));
+    if(new Set(chaves).size!==chaves.length){alert('Há dois valores para a mesma especialidade e profissional. Deixe só um.');return}
+    document.getElementById('cSave').disabled=true;
+    let saved;
+    try{saved=await salvar('convenios',{id:c.id||uid(),nome:f.get('nome').trim(),valor:Number(f.get('valor')),ativo:f.get('ativo')==='1'},!c.id)}catch(e){const b=document.getElementById('cSave');if(b)b.disabled=false;return}
+    try{
+      if(!faltaV2){
+        const orig=full.cvalores.filter(v=>v.convenio_id===saved.id),manter=ovEdit.filter(v=>v.id).map(v=>v.id);
+        const apagar=orig.filter(o=>!manter.includes(o.id)).map(o=>o.id);
+        if(apagar.length)await q(sb.from(T.cvalores).delete().in('id',apagar).select());
+        const linhas=ovEdit.map(v=>({id:v.id||uid(),convenio_id:saved.id,especialidade:v.especialidade,profissional_email:v.profissional_email||null,valor:Number(v.valor)||0}));
+        if(linhas.length)await q(sb.from(T.cvalores).upsert(linhas).select());
+        full.cvalores=await q(sb.from(T.cvalores).select('*'));refreshView();renderAll();
+      }
+      closeModal();toast('Convênio salvo.');
+    }catch(e){console.error(e);const b=document.getElementById('cSave');if(b)b.disabled=false;alert('O convênio foi salvo, mas os valores específicos não: '+friendly(e))}
+  };
 }
-async function deleteConvenio(id){const c=convenioDe(id);if(!c)return;if(db.atendimentos.some(a=>a.convenio_id===id)||db.pacientes.some(p=>p.convenio_id===id)){if(confirm(`${c.nome} já está em pacientes ou atendimentos. Em vez de excluir, deixar como inativo?`)){await salvar('convenios',{id,ativo:false},false);toast('Convênio inativado.')}return}if(!confirm(`Excluir o convênio ${c.nome}?`))return;if(await excluir('convenios',id))toast('Convênio excluído.')}
+async function deleteConvenio(id){const c=convenioDe(id);if(!c)return;if(db.atendimentos.some(a=>a.convenio_id===id)||db.pacientes.some(p=>p.convenio_id===id)){if(confirm(`${c.nome} já está em pacientes ou atendimentos. Em vez de excluir, deixar como inativo?`)){await salvar('convenios',{id,ativo:false},false);toast('Convênio inativado.')}return}if(!confirm(`Excluir o convênio ${c.nome}?`))return;if(await excluir('convenios',id)){full.cvalores=full.cvalores.filter(v=>v.convenio_id!==id);refreshView();toast('Convênio excluído.')}}
 
 /* ===== Equipe ===== */
 function renderEquipe(){
